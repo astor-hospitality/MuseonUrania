@@ -53,3 +53,5 @@ next-env.d.ts
 
 # Временные файлы Office, живут пока документ открыт
 ~$*
+/MuseonUrania/
+.claude/
