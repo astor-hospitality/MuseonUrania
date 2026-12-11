@@ -132,3 +132,6 @@
     padding: 0 10px;
   }
 }
+
+.notice {width:330px;max-width:calc(100vw - 32px);left:16px;bottom:16px;border-radius:12px;padding:14px;gap:10px;}
+.text{margin:0;font-size:12px;}

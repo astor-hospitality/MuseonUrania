@@ -1,4 +1,5 @@
 import Header from "@/components/Header";
+import { Suspense } from "react";
 import Footer from "@/components/Footer";
 import VedalinaWidget from "@/components/VedalinaWidget";
 import CookieNotice from "@/components/CookieNotice";
@@ -50,8 +51,7 @@ export default function SiteShell({ children }: { children: React.ReactNode }) {
         <VedalinaWidget />
         <CookieNotice />
         {/* Счётчик Метрики: молчит, пока не задан номер и не дано согласие. */}
-        <Analytics />
-        <GoogleConsent />
+        <Suspense fallback={null}><Analytics /><GoogleConsent /></Suspense>
         <ImageGuard />
       </body>
     </html>

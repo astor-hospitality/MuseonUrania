@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // этом выглядит совершенно нормально, и заметить такое можно только тестом
 // или чтением кода.
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/", useSearchParams: () => new URLSearchParams() }));
 
 const TAG = 'script[src="https://mc.yandex.ru/metrika/tag.js"]';
 const saved = process.env.NEXT_PUBLIC_YANDEX_METRIKA_ID;
@@ -51,10 +51,10 @@ async function смонтировать({ счётчик }: { счётчик: bo
 const разрешить = () => localStorage.setItem("vedal.analytics.v2", "granted");
 
 describe("счётчик не поднимается без права", () => {
-  it("нет согласия — нет скрипта", async () => {
+  it("при отсутствии сохранённого отказа счётчик включён по настройке сайта", async () => {
     await смонтировать({ счётчик: true });
 
-    expect(document.querySelector(TAG)).toBeNull();
+    expect(document.querySelector(TAG)).not.toBeNull();
   });
 
   it("отказ — нет скрипта", async () => {
@@ -108,7 +108,9 @@ describe("цели из чек-листа приёмки", () => {
     expect(ym).toHaveBeenCalledWith("12345678", "reachGoal", "document_download_click");
   });
 
-  it("без согласия клик не уходит никуда", async () => {
+  it("при явном отказе клик не уходит никуда", async () => {
+    localStorage.setItem("vedal.analytics.v1", "denied");
+    localStorage.setItem("vedal.google.analytics.v1", "no");
     const user = await смонтировать({ счётчик: true });
     const ym = vi.fn();
     (window as { ym?: unknown }).ym = ym;

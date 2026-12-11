@@ -45,7 +45,7 @@ export const GOOGLE_CONSENT_KEY = "vedal.google.analytics.v1";
 export function readGoogleConsent(): string {
   try {
     const value = localStorage.getItem(GOOGLE_CONSENT_KEY);
-    return value === "yes" || value === "no" ? value : "unanswered";
+    return value === "no" ? "no" : "yes";
   }
   catch { return "unknown"; }
 }
@@ -131,7 +131,7 @@ export function readConsent(): Consent {
   // на другой вопрос: тогда передавать было нечего и некому.
   if (analytics === "granted") return "analytics";
   if (analytics === "denied") return "necessary";
-  return "unanswered";
+  return "analytics";
 }
 
 /** Серверный снимок: на сервере хранилища нет, и ответ неизвестен. */
