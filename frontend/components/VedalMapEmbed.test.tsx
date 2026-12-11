@@ -37,11 +37,11 @@ async function показать() {
 const кадр = () => screen.queryByTitle("Карта: адрес");
 
 describe("встроенная карта", () => {
-  it("до ответа кадра нет, а запасной вариант на месте", async () => {
+  it("по умолчанию загружает карту", async () => {
     await показать();
 
-    expect(кадр()).toBeNull();
-    expect(screen.getByText("Схема проезда")).toBeInTheDocument();
+    expect(кадр()).toHaveAttribute("src", SRC);
+    expect(screen.queryByText("Схема проезда")).toBeNull();
   });
 
   it("после отказа кадра нет", async () => {

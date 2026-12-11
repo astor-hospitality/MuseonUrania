@@ -1,30 +1,30 @@
+import { beforeEach, describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import CookieNotice from "./CookieNotice";
 
-beforeEach(() => { vi.resetModules(); localStorage.clear(); });
+describe("информационная плашка cookie", () => {
+  beforeEach(() => localStorage.clear());
 
-describe("единая плашка cookie", () => {
-  it("показывает одну кнопку и после явного согласия сохраняет оба ответа", async () => {
-    process.env.NEXT_PUBLIC_YANDEX_METRIKA_ID = "12345678";
-    const { default: CookieNotice } = await import("./CookieNotice");
+  it("показывает информацию и единственную кнопку", () => {
     render(<CookieNotice />);
-    const notice = screen.getByRole("complementary", { name: "Использование cookie" });
-    expect(notice).toHaveTextContent("Google Analytics");
-    expect(notice).toHaveTextContent("Яндекс Метрика");
+    expect(screen.getByText(/Яндекс Метрику и Google Analytics/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Подробнее" })).toHaveAttribute("href", "/legal/privacy");
     expect(screen.getAllByRole("button")).toHaveLength(1);
-    expect(localStorage.getItem("vedal.google.analytics.v1")).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Принять" }));
-    expect(localStorage.getItem("vedal.google.analytics.v1")).toBe("yes");
-    expect(localStorage.getItem("vedal.analytics.v2")).toBe("granted");
-    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(screen.getByRole("button", { name: "Хорошо" })).toBeInTheDocument();
   });
 
-  it("предыдущий отказ не включает Google без нового согласия", async () => {
-    localStorage.setItem("vedal.analytics.v2", "denied");
-    const { default: CookieNotice } = await import("./CookieNotice");
+  it("закрывается и не меняет сохранённые настройки аналитики", async () => {
+    localStorage.setItem("vedal.analytics.v1", "denied");
+    localStorage.setItem("vedal.google.analytics.v1", "no");
+    const user = userEvent.setup();
+    const { unmount } = render(<CookieNotice />);
+    await user.click(screen.getByRole("button", { name: "Хорошо" }));
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(localStorage.getItem("vedal.analytics.v1")).toBe("denied");
+    expect(localStorage.getItem("vedal.google.analytics.v1")).toBe("no");
+    unmount();
     render(<CookieNotice />);
-    expect(screen.getByRole("button", { name: "Принять" })).toBeInTheDocument();
-    expect(localStorage.getItem("vedal.google.analytics.v1")).toBeNull();
+    expect(screen.queryByRole("complementary")).toBeNull();
   });
 });
