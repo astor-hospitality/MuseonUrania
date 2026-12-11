@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.1</version>
+		<version>4.1.3</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>ru.vedal</groupId>
@@ -46,10 +46,6 @@
 
 	<properties>
 		<java.version>25</java.version>
-		<!-- Spring Boot 4.1.1 управляет Tomcat 11.0.24. Поднимаем точечно до
-		     исправленного 11.0.25: CVE-2026-65182, CVE-2026-65905 и
-		     CVE-2026-68525 блокируют контейнерный security gate. -->
-		<tomcat.version>11.0.25</tomcat.version>
 		<!-- Spring Boot 4.1 не тянет testcontainers-bom, версию держим сами. -->
 		<testcontainers.version>2.0.5</testcontainers.version>
 		<!-- Ветка 3.x springdoc собрана под Spring Boot 4; 2.x — под Boot 3
@@ -79,6 +75,23 @@
 
 	<dependencyManagement>
 		<dependencies>
+			<!-- Fixed versions of the compression codecs pulled in by kafka-clients. -->
+			<dependency>
+				<groupId>at.yawk.lz4</groupId>
+				<artifactId>lz4-java</artifactId>
+				<version>1.11.4</version>
+			</dependency>
+			<dependency>
+				<groupId>org.xerial.snappy</groupId>
+				<artifactId>snappy-java</artifactId>
+				<version>1.1.10.9</version>
+			</dependency>
+			<dependency>
+				<groupId>com.github.luben</groupId>
+				<artifactId>zstd-jni</artifactId>
+				<version>1.6.0-1</version>
+			</dependency>
+
 			<!-- Свои модули: версия задаётся один раз здесь, в зависимостях
 			     модулей её нет. Иначе при следующем поднятии версии половина
 			     poms остаётся со старой, и это обнаруживается сборкой,
