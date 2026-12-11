@@ -304,10 +304,9 @@ Required reviewers — those who approve a deploy; Deployment branches —
 | `CLOUDRU_SSH_KEY` | contents of `~/.ssh/vedal-deploy` (private) |
 | `CLOUDRU_SSH_KNOWN_HOSTS` | output of `ssh-keyscan` |
 
-First run by hand: Actions → «Выкатка на Cloud.ru» → Run workflow (`main`) →
-Approve. From then on every push to `main` waits for approval in the same
-tab. CI (`ci.yml`) runs in parallel on the same push — the reviewer looks at
-its result before pressing Approve.
+Once CI passes, start each rollout manually: Actions → «Выкатка на Cloud.ru»
+→ Run workflow (`main`) → Approve if the environment requires approval.
+A push to `main` does not start a rollout.
 
 Rollback — `git revert` on `main` and approve the deploy: the trace stays in
 history.
