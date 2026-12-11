@@ -182,6 +182,7 @@ export default async function ProductScreen({ slug }: { slug: string }) {
               <Arrow />
             </a>
             {product.slug === "vedal-a-2000" && (
+              // eslint-disable-next-line @next/next/no-html-link-for-pages -- Direct API file download, not a Next page.
               <a
                 className={`${styles.btn} ${styles.btnSecondary}`}
                 href={A2000_PRODUCT_SHEET}
