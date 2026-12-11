@@ -2,27 +2,30 @@
 # у него своя версия Spring Boot (4.0.x под Spring Cloud Gateway 5.0.x),
 # и складывать их в один образ значило бы выбрать одну версию на оба.
 
+FROM maven:3.9.16-eclipse-temurin-25@sha256:93b8a14ea2f412782e4e842651273b4d903e35cc496284f178fbbe2d67d00976 AS maven-dist
+
 FROM eclipse-temurin:25-jdk AS build
 WORKDIR /build
 
-COPY .mvn .mvn
-COPY mvnw pom.xml ./
-# Перевод строк выправляется здесь, а не только .gitattributes: Docker копирует
-# рабочее дерево, а не индекс. На Windows файл с CRLF уносит \r в строку
-# shebang, и сборка падает с './mvnw: not found' — сообщением, по которому
-# причину видно последней.
-RUN sed -i 's/\r$//' mvnw && chmod +x mvnw
-
+# Use the wrapper's Maven version without downloading a distribution during the build.
+COPY --from=maven-dist /usr/share/maven /opt/maven
+COPY pom.xml ./
 COPY src src
 
-RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -DskipTests package
+RUN --mount=type=cache,target=/root/.m2 /opt/maven/bin/mvn -B -DskipTests package
 
 FROM eclipse-temurin:25-jre AS runtime
 
-# Apply Ubuntu's glibc security update even if the base image predates it.
+# Refresh affected packages already installed in the Ubuntu base image.
+# The Java entrypoint does not use Ubuntu's Pebble supervisor.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends --only-upgrade libc6 libc-bin libc-gconv-modules-extra locales \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        libc6 libc-bin libc-gconv-modules-extra locales \
+        bsdutils libblkid1 libmount1 libsmartcols1 libuuid1 login mount util-linux \
+        libssl3t64 openssl openssl-provider-legacy libexpat1 libzstd1 \
+        login.defs passwd perl-base tar \
     && apt-get install -y --no-install-recommends curl \
+    && rm -f /usr/bin/pebble \
     && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --system --create-home --uid 10002 vedal
