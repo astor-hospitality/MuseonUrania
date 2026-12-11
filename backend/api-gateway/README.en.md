@@ -58,8 +58,8 @@ the cookie session and the CSRF token. Sign-in goes to Keycloak directly, and
 
 ## Versions
 
-Spring Boot 4.0.7, not 4.1.0 as in the portal. Spring Cloud Gateway 5.0.x is
-built against 4.0.x, and that is the only supported pair.
+The gateway uses Spring Boot 4.2.0 and Spring Cloud 2026.0.0 (Gateway 5.1.0).
+The portal stays on the separate Spring Boot 4.1.x line.
 
 The version skew is harmless precisely because this is a separate process: the
 gateway talks to the portal over HTTP, not over the classpath. For the same
