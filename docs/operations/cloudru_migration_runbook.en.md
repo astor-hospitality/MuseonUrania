@@ -143,7 +143,17 @@ are taken by `vedal-backup.timer`. Ordering — compose itself waits for
 `healthy` via `depends_on`; the portal applies migrations (minutes), the site
 builds pages on start.
 
-Further rollouts go through [scripts/deploy-prod.sh](../../scripts/deploy-prod.sh)
+For a site-only rollout, run `bash scripts/deploy-site-cloudru.sh` from a
+clean checkout of the intended `main` commit on the VM. [The script](../../scripts/deploy-site-cloudru.sh)
+accepts `--check` to build and verify without switching traffic. It uses
+three tracked Compose files (`compose.yaml`, `compose.prod.yaml`,
+`compose.cloudru.yaml`), the existing `backend` project, and the server's
+`backend/.env`. Do not add old site overrides. Next.js builds against the
+live internal API. The verified image is tagged with the commit SHA. A
+failed smoke test after switching restores the previous image. Other
+services are not recreated.
+
+For a dedicated VM and full-stack rollouts, use [scripts/deploy-prod.sh](../../scripts/deploy-prod.sh)
 (by hand or from GitHub Actions, §9); it is also the tested way to "bring
 everything back after a reboot":
 
@@ -261,10 +271,12 @@ restore the saved records verbatim; the TTL expires in 5 minutes.
 
 On the stand a timer on the machine polled `main`
 ([autodeploy.en.md](autodeploy.en.md)); the reasons were the public repository
-and a foreign production site on the same VM. Here the VM is ours and the
-deploy goes the usual way:
+and a foreign production site on the same VM. The Cloud.ru site workflow
+is started manually:
 [.github/workflows/deploy-cloudru.yml](../../.github/workflows/deploy-cloudru.yml)
-logs in over SSH and runs `scripts/deploy-prod.sh`. Why this is acceptable
+logs in over SSH and runs `scripts/deploy-site-cloudru.sh` from a clean
+checkout of the selected `main` commit. Until the `production`
+environment secrets are configured, run the same script directly on the VM. Why this is acceptable
 now and how the earlier risks are closed is in the workflow header: secrets
 live in the `production` environment with a required reviewer, the runner is
 GitHub's, one script from the repository runs on the machine,
@@ -292,10 +304,9 @@ Required reviewers — those who approve a deploy; Deployment branches —
 | `CLOUDRU_SSH_KEY` | contents of `~/.ssh/vedal-deploy` (private) |
 | `CLOUDRU_SSH_KNOWN_HOSTS` | output of `ssh-keyscan` |
 
-First run by hand: Actions → «Выкатка на Cloud.ru» → Run workflow (`main`) →
-Approve. From then on every push to `main` waits for approval in the same
-tab. CI (`ci.yml`) runs in parallel on the same push — the reviewer looks at
-its result before pressing Approve.
+Once CI passes, start each rollout manually: Actions → «Выкатка на Cloud.ru»
+→ Run workflow (`main`) → Approve if the environment requires approval.
+A push to `main` does not start a rollout.
 
 Rollback — `git revert` on `main` and approve the deploy: the trace stays in
 history.

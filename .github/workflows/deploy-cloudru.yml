@@ -1,4 +1,4 @@
-# Выкатка прод-контура на ВМ Cloud.ru по SSH.
+# Ручная выкатка сайта на ВМ Cloud.ru по SSH.
 #
 # ————— почему теперь push, а не pull —————
 #
@@ -14,10 +14,10 @@
 #
 #   - ключ лежит в секретах окружения production, а не репозитория: форк
 #     его не видит, и workflow из PR сюда не попадает — он запускается
-#     только из main этого репозитория (условие на github.repository);
+#     только из main этого репозитория (условие на github.repository и ref);
 #   - окружение production требует подтверждения рецензентом (настраивается
 #     в Settings → Environments → production → Required reviewers): пуш
-#     в main сам по себе ничего не выкатывает, кто-то нажимает Approve;
+#     в main сам по себе ничего не выкатывает; нужен ручной запуск;
 #   - permissions: contents: read — токену GITHUB_TOKEN нечего делать
 #     с репозиторием, он не нужен вовсе;
 #   - concurrency без cancel-in-progress: две выкатки подряд идут по очереди,
@@ -43,14 +43,7 @@
 name: Выкатка на Cloud.ru
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
-    inputs:
-      branch:
-        description: "Ветка для выкатки (обычно main)"
-        required: false
-        default: main
 
 permissions:
   contents: read
@@ -65,7 +58,7 @@ jobs:
     runs-on: ubuntu-latest
     # Только из этого репозитория: форк с таким же workflow секретов
     # не получит, но и пытаться ему незачем.
-    if: github.repository == 'astor-hospitality/MuseonUrania'
+    if: github.repository == 'astor-hospitality/MuseonUrania' && github.ref == 'refs/heads/main'
     environment:
       name: production
       url: https://vedal-med.ru
@@ -74,21 +67,6 @@ jobs:
     timeout-minutes: 40
 
     steps:
-      # Ветка — из ручного запуска или main при пуше. Проверяется маской,
-      # потому что уходит в командную строку на машине: имя ветки с
-      # точкой с запятой — не ветка.
-      - name: Ветка
-        id: ref
-        env:
-          INPUT_BRANCH: ${{ github.event.inputs.branch }}
-        run: |
-          branch="${INPUT_BRANCH:-main}"
-          if ! printf '%s' "$branch" | grep -Eq '^[A-Za-z0-9._/-]+$'; then
-            echo "недопустимое имя ветки: $branch" >&2
-            exit 1
-          fi
-          echo "branch=$branch" >> "$GITHUB_OUTPUT"
-
       - name: Ключ и известные хосты
         env:
           SSH_KEY: ${{ secrets.CLOUDRU_SSH_KEY }}
@@ -104,20 +82,17 @@ jobs:
           printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
 
-      # На машине: обновить рабочую копию до нужной ветки и запустить
-      # деплой из репозитория. Скрипт сам делает fetch/reset ещё раз
-      # (и перезапускается с копии, чтобы reset не подменил его на ходу),
-      # но reset здесь нужен, чтобы запустилась СВЕЖАЯ версия скрипта,
-      # а не та, что лежала на машине до пуша.
+      # Use a clean checkout of the exact reviewed main revision.
       - name: Выкатка
         env:
           SSH_HOST: ${{ secrets.CLOUDRU_SSH_HOST }}
           SSH_PORT: ${{ secrets.CLOUDRU_SSH_PORT }}
           SSH_USER: ${{ secrets.CLOUDRU_SSH_USER }}
-          BRANCH: ${{ steps.ref.outputs.branch }}
+          REVISION: ${{ github.sha }}
         run: |
           set -eu
           : "${SSH_HOST:?нет секрета CLOUDRU_SSH_HOST}"
+          [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
           : "${SSH_USER:?нет секрета CLOUDRU_SSH_USER}"
           ssh -i ~/.ssh/deploy_key \
               -p "${SSH_PORT:-22}" \
@@ -126,11 +101,13 @@ jobs:
               -o ConnectTimeout=20 \
               -o ServerAliveInterval=30 \
               "$SSH_USER@$SSH_HOST" \
-              "set -eu; cd /opt/vedal-portal \
-               && git fetch -q origin '$BRANCH' \
-               && git checkout -q '$BRANCH' \
-               && git reset -q --hard 'origin/$BRANCH' \
-               && exec scripts/deploy-prod.sh '$BRANCH'"
+              "set -eu; cd /opt/vedal-portal
+               git fetch -q origin main
+               git merge-base --is-ancestor '$REVISION' origin/main
+               checkout=\$(mktemp -d)
+               trap 'git worktree remove \"\$checkout\"' EXIT
+               git worktree add -q --detach \"\$checkout\" '$REVISION'
+               bash \"\$checkout/scripts/deploy-site-cloudru.sh\""
 
       # Проверка снаружи — после той, что скрипт сделал изнутри машины.
       # Здесь именно внешний взгляд: DNS, сертификат, канал. Не роняет

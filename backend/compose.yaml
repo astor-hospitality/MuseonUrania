@@ -712,7 +712,7 @@ services:
     build:
       context: ../frontend
       dockerfile: Dockerfile
-    image: vedal/site:local
+    image: ${VEDAL_SITE_IMAGE:-vedal/site:local}
     container_name: vedal-site
     depends_on:
       portal:
