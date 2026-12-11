@@ -64,6 +64,18 @@
 
 	<dependencyManagement>
 		<dependencies>
+			<!-- Fixed versions of the compression codecs pulled in by kafka-clients. -->
+			<dependency>
+				<groupId>at.yawk.lz4</groupId>
+				<artifactId>lz4-java</artifactId>
+				<version>1.11.4</version>
+			</dependency>
+			<dependency>
+				<groupId>org.xerial.snappy</groupId>
+				<artifactId>snappy-java</artifactId>
+				<version>1.1.10.9</version>
+			</dependency>
+
 			<!-- Свои модули: версия задаётся один раз здесь, в зависимостях
 			     модулей её нет. Иначе при следующем поднятии версии половина
 			     poms остаётся со старой, и это обнаруживается сборкой,

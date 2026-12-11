@@ -68,7 +68,9 @@ FROM eclipse-temurin:25-jre AS runtime
 
 # curl нужен healthcheck'у в compose. Пакет ставится в runtime, а не
 # тащится из сборочного образа: там он был бы вместе с JDK и Maven.
+# Apply Ubuntu's glibc security update even if the base image predates it.
 RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade libc6 libc-bin libc-gconv-modules-extra locales \
     && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
 
