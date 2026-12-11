@@ -40,7 +40,9 @@ export function Preview({
 }) {
   const close = useRef<HTMLButtonElement>(null);
   const route = /^\/(news|products)\/([a-z0-9]+(?:-[a-z0-9]+)*)(\/?)$/.exec(address);
-  const livePath = route ? `/${route[1]}/${encodeURIComponent(route[2])}${route[3]}` : null;
+  const livePath = route
+    ? (route[1] === "news" ? "/news/" : "/products/") + encodeURIComponent(route[2]) + (route[3] ? "/" : "")
+    : null;
 
   useEffect(() => close.current?.focus(), []);
 
