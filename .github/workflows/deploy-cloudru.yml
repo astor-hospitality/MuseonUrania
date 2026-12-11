@@ -101,20 +101,11 @@ jobs:
               -o ConnectTimeout=20 \
               -o ServerAliveInterval=30 \
               "$SSH_USER@$SSH_HOST" \
-              "set -eu; cd /opt/vedal-portal
-               git fetch -q origin main
-               git merge-base --is-ancestor '$REVISION' origin/main
-               checkout=\$(mktemp -d)
-               trap 'git worktree remove \"\$checkout\"' EXIT
-               git worktree add -q --detach \"\$checkout\" '$REVISION'
-               bash \"\$checkout/scripts/deploy-site-cloudru.sh\""
+              "deploy-vedal-site $REVISION"
 
       # Проверка снаружи — после той, что скрипт сделал изнутри машины.
-      # Здесь именно внешний взгляд: DNS, сертификат, канал. Не роняет
-      # работу: деплой уже прошёл, а внешний канал к ВМ — не его вина;
-      # но строка в журнале будет.
+      # Здесь именно внешний взгляд: DNS, сертификат, канал.
       - name: Сайт отвечает снаружи
-        continue-on-error: true
         run: |
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 https://vedal-med.ru/ || echo 000)
           echo "https://vedal-med.ru/ → $code"

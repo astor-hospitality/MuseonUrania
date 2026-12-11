@@ -281,7 +281,7 @@ curl -svo /dev/null https://id.vedal-med.ru/realms/vedal 2>&1 | grep -E 'HTTP/'
 ```bash
 # на своей машине: ключ только для деплоя
 ssh-keygen -t ed25519 -N '' -C vedal-deploy -f ~/.ssh/vedal-deploy
-ssh-copy-id -i ~/.ssh/vedal-deploy.pub -p 22 ubuntu@<IP>
+# Публичный ключ установите с restrict и принудительной командой ниже.
 ssh-keyscan -p 22 <IP>          # → CLOUDRU_SSH_KNOWN_HOSTS
 ```
 
@@ -296,6 +296,14 @@ Required reviewers — те, кто подтверждает выкатку; Dep
 | `CLOUDRU_SSH_USER` | `ubuntu` |
 | `CLOUDRU_SSH_KEY` | содержимое `~/.ssh/vedal-deploy` (приватный) |
 | `CLOUDRU_SSH_KNOWN_HOSTS` | вывод `ssh-keyscan` |
+
+Не добавляйте ключ через `ssh-copy-id` без ограничений. Установите
+[`vedal-actions-deploy.sh`](../../scripts/vedal-actions-deploy.sh) на сервере
+как `/usr/local/libexec/vedal-actions-deploy` (владелец `root`, режим `0755`).
+В `authorized_keys` добавьте публичный ключ с префиксом
+`restrict,command="/usr/local/libexec/vedal-actions-deploy"`. Команда
+разрешает только выкладку текущего SHA ветки `main`. Ключ хоста сверяйте
+с доверенным отпечатком сервера перед загрузкой секрета.
 
 После успешного CI каждый запуск делается вручную: Actions →
 «Выкатка на Cloud.ru» → Run workflow (`main`) → Approve, если окружение
