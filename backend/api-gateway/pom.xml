@@ -3,10 +3,8 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 
-	<!-- Boot 4.0, а не 4.1, как у портала. Spring Cloud Gateway 5.0.x собран
-	     под 4.0.x, и это единственная поддерживаемая пара. Расхождение версий
-	     здесь безвредно ровно потому, что это отдельный процесс: с порталом
-	     он разговаривает по HTTP, а не по classpath.
+	<!-- Spring Cloud 2026.0 requires Boot 4.2. The gateway can use a
+	     different Boot line from the portal because they communicate over HTTP.
 
 	     Реактор с порталом не заводим по той же причине: разные версии Boot
 	     в одном реакторе означали бы одну версию на оба модуля. -->
