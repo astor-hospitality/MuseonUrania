@@ -1,13 +1,20 @@
 package ru.vedal.portal;
 
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.boot.webmvc.test.autoconfigure.MockMvcBuilderCustomizer;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 import java.sql.DriverManager;
 import java.sql.SQLException;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 // Настоящий PostgreSQL, а не H2: различия диалектов должны вылезать здесь,
 // а не в проде.
@@ -30,7 +37,16 @@ import java.sql.SQLException;
         "spring.datasource.hikari.minimum-idle=0"
 })
 @Transactional
+@Import(PostgresTestBase.FixtureCsrf.class)
 public abstract class PostgresTestBase {
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class FixtureCsrf {
+        @Bean
+        MockMvcBuilderCustomizer csrfForOrdinaryApiFixtures() {
+            return builder -> builder.defaultRequest(get("/").with(csrf().asHeader()));
+        }
+    }
 
     // Роль, под которой приложение ходит в базу в развёрнутой среде. Права ей
     // выдаёт миграция V16, а заводится она здесь — до того, как миграция

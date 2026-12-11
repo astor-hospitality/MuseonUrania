@@ -460,6 +460,8 @@ services:
       keycloak:
         condition: service_healthy
     environment:
+      VEDAL_DUTY_DIGEST_ENABLED: ${VEDAL_DUTY_DIGEST_ENABLED:-false}
+      VEDAL_DUTY_DIGEST_TO: ${VEDAL_DUTY_DIGEST_TO:-}
       VEDAL_DB_URL: jdbc:postgresql://db:5432/${VEDAL_DB_NAME:-vedal}
 
       # Приложение работает под ролью рантайма, а не под владельцем схемы.
