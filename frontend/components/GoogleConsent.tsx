@@ -36,6 +36,7 @@ function start() {
   // Google tag bootstrap queues the native arguments object.
   // eslint-disable-next-line prefer-rest-params
   w.gtag = w.gtag || function () { w.dataLayer?.push(arguments); };
+  w.gtag("set", {send_page_view:false});
   w.gtag("js", new Date());
   w.gtag("config", TAG, {send_page_view:false, allow_google_signals:false, allow_ad_personalization_signals:false});
   const script = document.createElement("script"); script.id = "vedal-google-analytics"; script.async = true;

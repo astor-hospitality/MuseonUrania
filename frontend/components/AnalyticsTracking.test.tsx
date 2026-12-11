@@ -52,6 +52,8 @@ describe("SPA analytics", () => {
   it("sends initial and SPA Google views with correct URL and no duplicate on rerender", async () => {
     const { default: GoogleConsent } = await import("./GoogleConsent");
     const view = render(<GoogleConsent />);
+    const calls = (window as any).dataLayer.map((args: any) => Array.from(args) as any[]);
+    expect(calls[0]).toEqual(["set", { send_page_view: false }]);
     const events = () => (window as any).dataLayer.map((args: any) => Array.from(args) as any[]).filter((args: any[]) => args[1] === "page_view");
     expect(events()).toHaveLength(1);
     expect(events()[0][2].page_location).toContain("utm_source=telegram");
