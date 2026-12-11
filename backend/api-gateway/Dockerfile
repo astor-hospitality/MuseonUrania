@@ -2,20 +2,17 @@
 # у него своя версия Spring Boot (4.0.x под Spring Cloud Gateway 5.0.x),
 # и складывать их в один образ значило бы выбрать одну версию на оба.
 
+FROM maven:3.9.16-eclipse-temurin-25@sha256:93b8a14ea2f412782e4e842651273b4d903e35cc496284f178fbbe2d67d00976 AS maven-dist
+
 FROM eclipse-temurin:25-jdk AS build
 WORKDIR /build
 
-COPY .mvn .mvn
-COPY mvnw pom.xml ./
-# Перевод строк выправляется здесь, а не только .gitattributes: Docker копирует
-# рабочее дерево, а не индекс. На Windows файл с CRLF уносит \r в строку
-# shebang, и сборка падает с './mvnw: not found' — сообщением, по которому
-# причину видно последней.
-RUN sed -i 's/\r$//' mvnw && chmod +x mvnw
-
+# Use the wrapper's Maven version without downloading a distribution during the build.
+COPY --from=maven-dist /usr/share/maven /opt/maven
+COPY pom.xml ./
 COPY src src
 
-RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -DskipTests package
+RUN --mount=type=cache,target=/root/.m2 /opt/maven/bin/mvn -B -DskipTests package
 
 FROM eclipse-temurin:25-jre AS runtime
 
