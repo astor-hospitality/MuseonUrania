@@ -19,10 +19,16 @@ RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -DskipTests package
 
 FROM eclipse-temurin:25-jre AS runtime
 
-# Apply Ubuntu's glibc security update even if the base image predates it.
+# Refresh affected packages already installed in the Ubuntu base image.
+# The Java entrypoint does not use Ubuntu's Pebble supervisor.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends --only-upgrade libc6 libc-bin libc-gconv-modules-extra locales \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        libc6 libc-bin libc-gconv-modules-extra locales \
+        bsdutils libblkid1 libmount1 libsmartcols1 libuuid1 login mount util-linux \
+        libssl3t64 openssl openssl-provider-legacy libexpat1 libzstd1 \
+        login.defs passwd perl-base tar \
     && apt-get install -y --no-install-recommends curl \
+    && rm -f /usr/bin/pebble \
     && rm -rf /var/lib/apt/lists/*
 
 RUN useradd --system --create-home --uid 10002 vedal

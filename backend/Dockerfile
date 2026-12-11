@@ -68,10 +68,16 @@ FROM eclipse-temurin:25-jre AS runtime
 
 # curl нужен healthcheck'у в compose. Пакет ставится в runtime, а не
 # тащится из сборочного образа: там он был бы вместе с JDK и Maven.
-# Apply Ubuntu's glibc security update even if the base image predates it.
+# Refresh affected packages already installed in the Ubuntu base image.
+# The Java entrypoint does not use Ubuntu's Pebble supervisor.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends --only-upgrade libc6 libc-bin libc-gconv-modules-extra locales \
+    && apt-get install -y --no-install-recommends --only-upgrade \
+        libc6 libc-bin libc-gconv-modules-extra locales \
+        bsdutils libblkid1 libmount1 libsmartcols1 libuuid1 login mount util-linux \
+        libssl3t64 openssl openssl-provider-legacy libexpat1 libzstd1 \
+        login.defs passwd perl-base tar \
     && apt-get install -y --no-install-recommends curl \
+    && rm -f /usr/bin/pebble \
     && rm -rf /var/lib/apt/lists/*
 
 # Не root. Приложение пишет только во временный каталог и (в режиме local)
