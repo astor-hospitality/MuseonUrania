@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { installMetrika, metrikaId, reachGoal, trackPageView } from "@/lib/analytics";
+import { analyticsUrl, externalReferrer } from "@/lib/analyticsUrl";
 import { readConsent, readServerConsent, subscribe } from "@/lib/consent";
 
 /**
@@ -27,8 +28,13 @@ import { readConsent, readServerConsent, subscribe } from "@/lib/consent";
  * не отличается от цели, которой не было. Атрибут в разметке видно глазами.
  */
 export default function Analytics() {
+  useEffect(() => {
+    if (!document.getElementById("group-analytics")) { const script = document.createElement("script"); script.id = "group-analytics"; script.src = "/group-analytics.js?v=20261118-parity1"; document.head.appendChild(script); }
+  }, []);
   const consent = useSyncExternalStore(subscribe, readConsent, readServerConsent);
   const allowed = metrikaId !== null && consent === "analytics";
+  const googleConsent = useSyncExternalStore(subscribe, () => { try { return localStorage.getItem("vedal.google.analytics.v1"); } catch { return null; } }, () => null);
+  const eventAllowed = allowed || googleConsent === "yes";
   const previouslyAllowed = useRef(allowed);
   useEffect(() => {
     if (previouslyAllowed.current && !allowed && consent === "necessary") window.location.reload();
@@ -40,6 +46,8 @@ export default function Analytics() {
   // в статику на сборке — это свойство №1 из спеки. Строка запроса всё
   // равно попадает в адрес визита: её читаем из window, где она настоящая.
   const pathname = usePathname();
+  const search = useSearchParams().toString();
+  const previous = useRef<string | null>(null);
 
   useEffect(() => {
     if (!allowed || !metrikaId) return;
@@ -51,15 +59,14 @@ export default function Analytics() {
   // числе на первом, — поэтому первый пропускается флагом.
   useEffect(() => {
     if (!allowed) return;
-    if (first) {
-      first = false;
-      return;
-    }
-    trackPageView(pathname + window.location.search);
-  }, [allowed, pathname]);
+    const url = analyticsUrl(pathname + (search ? `?${search}` : ""));
+    if (previous.current === url) return;
+    trackPageView(url, previous.current ?? externalReferrer());
+    previous.current = url;
+  }, [allowed, pathname, search]);
 
   useEffect(() => {
-    if (!allowed) return;
+    if (!eventAllowed) return;
     const onClick = (event: MouseEvent) => {
       const target = event.target;
       if (!(target instanceof Element)) return;
@@ -72,7 +79,7 @@ export default function Analytics() {
     // а обработчик переживает перерисовку — он не на самой кнопке.
     document.addEventListener("click", onClick);
     return () => document.removeEventListener("click", onClick);
-  }, [allowed]);
+  }, [eventAllowed]);
 
   return null;
 }
@@ -80,4 +87,3 @@ export default function Analytics() {
 // Модульная переменная, а не состояние: между монтированиями компонента
 // (а Next размонтирует его при смене раскладки) счётчик всё равно один,
 // и «первый просмотр» тоже один на загрузку страницы.
-let first = true;

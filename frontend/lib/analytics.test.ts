@@ -145,7 +145,7 @@ describe("Яндекс Метрика", () => {
 
       // Next меняет страницы без перезагрузки: без этого вызова в отчётах
       // остались бы одни точки входа.
-      expect(ym).toHaveBeenCalledWith("12345678", "hit", "/products/vedal-r1/");
+      expect(ym).toHaveBeenCalledWith("12345678", "hit", `${location.origin}/products/vedal-r1/`, { referer: "" });
     });
   });
 });

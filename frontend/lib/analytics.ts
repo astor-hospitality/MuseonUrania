@@ -17,6 +17,8 @@
 // значение в клиентский код на сборке. Секрета здесь нет: номер счётчика
 // виден в разметке любого сайта с Метрикой.
 
+import { analyticsUrl, externalReferrer } from "./analyticsUrl";
+
 const RAW = (process.env.NEXT_PUBLIC_YANDEX_METRIKA_ID ?? "").trim();
 
 /**
@@ -42,7 +44,7 @@ type Ym = {
   l?: number;
 };
 
-type YmWindow = Window & { ym?: Ym };
+type YmWindow = Window & { ym?: Ym; gtag?: (...args: unknown[]) => void };
 
 const TAG_SRC = "https://mc.yandex.ru/metrika/tag.js";
 
@@ -65,6 +67,7 @@ const TAG_SRC = "https://mc.yandex.ru/metrika/tag.js";
  */
 export function installMetrika(id: string): void {
   if (typeof window === "undefined") return;
+  if (document.querySelector(`script[src="${TAG_SRC}"]`)) return;
   const w = window as YmWindow;
 
   if (!w.ym) {
@@ -78,11 +81,12 @@ export function installMetrika(id: string): void {
   w.ym(id, "init", {
     // Клики по ссылкам и карта кликов — то, ради чего Метрику и ставят.
     clickmap: true,
-    trackLinks: true,
+    trackLinks: false,
     accurateTrackBounce: true,
     // Согласие v2 прямо включает запись действий. Формы и чат скрыты
     // классом ym-hide-content; запись содержимого полей выключена в счётчике.
     webvisor: true,
+    defer: true,
   });
 
   if (!document.querySelector(`script[src="${TAG_SRC}"]`)) {
@@ -101,10 +105,12 @@ export function installMetrika(id: string): void {
  * каждая кнопка сайта знала бы про аналитику.
  */
 export function reachGoal(goal: string): void {
-  if (!metrikaId || typeof window === "undefined") return;
-  const ym = (window as YmWindow).ym;
-  if (typeof ym !== "function") return;
-  ym(metrikaId, "reachGoal", goal);
+  if (typeof window === "undefined") return;
+  const w = window as YmWindow;
+  let yandex = false, google = false;
+  try { yandex = (localStorage.getItem("vedal.analytics.v2") === "granted" || (!localStorage.getItem("vedal.analytics.v2") && localStorage.getItem("vedal.analytics.v1") !== "denied")); google = localStorage.getItem("vedal.google.analytics.v1") !== "no"; } catch { return; }
+  if (metrikaId && yandex) w.ym?.(metrikaId, "reachGoal", goal);
+  if (google) w.gtag?.("event", goal);
 }
 
 /**
@@ -115,9 +121,9 @@ export function reachGoal(goal: string): void {
  * этого вызова в отчётах остались бы одни точки входа, а весь путь
  * посетителя по сайту пропал бы.
  */
-export function trackPageView(url: string): void {
+export function trackPageView(url: string, referer = externalReferrer()): void {
   if (!metrikaId || typeof window === "undefined") return;
   const ym = (window as YmWindow).ym;
   if (typeof ym !== "function") return;
-  ym(metrikaId, "hit", url);
+  ym(metrikaId, "hit", analyticsUrl(url), { referer });
 }
