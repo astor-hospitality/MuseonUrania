@@ -288,7 +288,7 @@ Set-up, once:
 ```bash
 # on your own machine: a key only for deploys
 ssh-keygen -t ed25519 -N '' -C vedal-deploy -f ~/.ssh/vedal-deploy
-ssh-copy-id -i ~/.ssh/vedal-deploy.pub -p 22 ubuntu@<IP>
+# Install the public key with restrict and the forced command below.
 ssh-keyscan -p 22 <IP>          # → CLOUDRU_SSH_KNOWN_HOSTS
 ```
 
@@ -303,6 +303,14 @@ Required reviewers — those who approve a deploy; Deployment branches —
 | `CLOUDRU_SSH_USER` | `ubuntu` |
 | `CLOUDRU_SSH_KEY` | contents of `~/.ssh/vedal-deploy` (private) |
 | `CLOUDRU_SSH_KNOWN_HOSTS` | output of `ssh-keyscan` |
+
+Do not install an unrestricted key with `ssh-copy-id`. Install
+[`vedal-actions-deploy.sh`](../../scripts/vedal-actions-deploy.sh) as
+`/usr/local/libexec/vedal-actions-deploy` (owner `root`, mode `0755`).
+In `authorized_keys`, prefix the public key with
+`restrict,command="/usr/local/libexec/vedal-actions-deploy"`. This command
+only allows deployment of the current `main` SHA. Verify the SSH host key
+against the server's trusted fingerprint before uploading the secret.
 
 Once CI passes, start each rollout manually: Actions → «Выкатка на Cloud.ru»
 → Run workflow (`main`) → Approve if the environment requires approval.
