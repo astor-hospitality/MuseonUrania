@@ -119,11 +119,9 @@ public class SecurityConfig {
                 // Сессия не создаётся вовсе: у портала не осталось ни одной
                 // двери, которая опознавала бы запрос по cookie.
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                // Нет сессии — нет ambient authority: чужая вкладка не может
-                // отправить запрос «под пользователем», и защищать CSRF-токеном
-                // нечего. Периметр публичных дверей — валидация, ловушка
-                // для ботов и лимит частоты.
-                .csrf(csrf -> csrf.disable())
+                // Anonymous endpoints do not use browser credentials.
+                .csrf(csrf -> csrf.ignoringRequestMatchers(
+                        "/api/public/**", "/api/forms/**", "/api/assistant/**"))
                 .build();
     }
 
@@ -142,7 +140,6 @@ public class SecurityConfig {
                 .securityMatcher("/api/admin/**")
                 .cors(Customizer.withDefaults())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 

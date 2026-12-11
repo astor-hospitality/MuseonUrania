@@ -39,6 +39,10 @@ export function Preview({
   onClose: () => void;
 }) {
   const close = useRef<HTMLButtonElement>(null);
+  const route = /^\/(news|products)\/([a-z0-9]+(?:-[a-z0-9]+)*)(\/?)$/.exec(address);
+  const livePath = route
+    ? (route[1] === "news" ? "/news/" : "/products/") + encodeURIComponent(route[2]) + (route[3] ? "/" : "")
+    : null;
 
   useEffect(() => close.current?.focus(), []);
 
@@ -65,8 +69,8 @@ export function Preview({
           <span className="look__what mono">Предпросмотр · так это увидит посетитель</span>
           <span className="look__address mono">{address}</span>
 
-          {live ? (
-            <a className="look__live" href={address} target="_blank" rel="noreferrer">
+          {live && livePath ? (
+            <a className="look__live" href={livePath} target="_blank" rel="noreferrer">
               Открыть на сайте
               <ArrowIcon size={13} />
             </a>

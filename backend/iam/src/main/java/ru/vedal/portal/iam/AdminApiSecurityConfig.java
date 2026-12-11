@@ -31,6 +31,8 @@ public class AdminApiSecurityConfig {
         @Order(1)
         SecurityFilterChain adminApiChain(HttpSecurity http, KeycloakRoles roles) throws Exception {
             return SecurityConfig.adminApiBaseline(http)
+                    // This chain accepts explicit bearer tokens, never cookies or Basic.
+                    .csrf(csrf -> csrf.ignoringRequestMatchers("/api/admin/**"))
                     .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(roles)))
                     .build();
         }
@@ -47,6 +49,8 @@ public class AdminApiSecurityConfig {
             // и cookie-сессия между доменами означала бы SameSite=None,
             // то есть тот самый ambient authority, от которого дверь ушла.
             return SecurityConfig.adminApiBaseline(http)
+                    // Basic credentials can be replayed by browsers; retain
+                    // Spring's token check for all local-mode mutations.
                     .httpBasic(Customizer.withDefaults())
                     .build();
         }

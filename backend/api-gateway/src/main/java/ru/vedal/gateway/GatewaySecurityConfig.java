@@ -8,6 +8,10 @@ import org.springframework.security.config.web.server.ServerHttpSecurity;
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import org.springframework.security.oauth2.jwt.ReactiveJwtDecoders;
 import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.security.web.server.csrf.CsrfWebFilter;
+import org.springframework.security.web.server.util.matcher.AndServerWebExchangeMatcher;
+import org.springframework.security.web.server.util.matcher.NegatedServerWebExchangeMatcher;
+import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatchers;
 
 // Периметр шлюза.
 //
@@ -19,6 +23,12 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
 @EnableWebFluxSecurity
 public class GatewaySecurityConfig {
 
+    private static ServerHttpSecurity portalHandlesApiCsrf(ServerHttpSecurity http) {
+        return http.csrf(csrf -> csrf.requireCsrfProtectionMatcher(
+                new AndServerWebExchangeMatcher(CsrfWebFilter.DEFAULT_CSRF_MATCHER,
+                        new NegatedServerWebExchangeMatcher(ServerWebExchangeMatchers.pathMatchers("/api/**")))));
+    }
+
     // Открытый режим. Шлюз ничего не решает и просто передаёт заголовок
     // Authorization порталу — тот проверит его сам.
     @Configuration
@@ -28,8 +38,7 @@ public class GatewaySecurityConfig {
 
         @Bean
         SecurityWebFilterChain chain(ServerHttpSecurity http) {
-            return http
-                    .csrf(ServerHttpSecurity.CsrfSpec::disable)
+            return portalHandlesApiCsrf(http)
                     .authorizeExchange(auth -> auth.anyExchange().permitAll())
                     .build();
         }
@@ -41,10 +50,7 @@ public class GatewaySecurityConfig {
 
         @Bean
         SecurityWebFilterChain chain(ServerHttpSecurity http) {
-            return http
-                    // Сессии у шлюза нет, запрос опознаётся по заголовку —
-                    // защищать CSRF-токеном нечего.
-                    .csrf(ServerHttpSecurity.CsrfSpec::disable)
+            return portalHandlesApiCsrf(http)
                     .authorizeExchange(auth -> auth
                             // Двери правки требуют настоящего токена уже здесь.
                             .pathMatchers("/api/admin/**").authenticated()

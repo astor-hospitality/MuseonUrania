@@ -43,6 +43,30 @@ public class Mailer {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
+    public boolean queueDutyDigest(java.time.LocalDate date, String to, String portalUrl,
+                                  String login, boolean atDesk, boolean staffOnline,
+                                  boolean workingHours, boolean alarm, long waiting) {
+        String body = "Дежурство VEDAL за " + date + " (снимок на 09:00 МСК)\n\n"
+                + "Дежурный: " + (login == null ? "не назначен" : login) + "\n"
+                + "Рабочее время поддержки: " + yesNo(workingHours) + "\n"
+                + "Дежурный на рабочем месте: " + (login == null ? "не применимо" : yesNo(atDesk)) + "\n"
+                + "Есть сотрудники онлайн: " + yesNo(staffOnline) + "\n"
+                + "Расхождение с графиком: " + yesNo(alarm) + "\n"
+                + "Диалогов ждут сотрудника: " + waiting + "\n\n"
+                + portalUrl.replaceAll("/+$", "") + "/admin/chats/\n";
+        return jdbc.update("""
+                insert into outbound_mail(id, template, to_address, subject, body, status, dedup_key)
+                values (?, 'DUTY_DIGEST', ?, ?, ?, 'queued', ?)
+                on conflict (dedup_key) do nothing
+                """, UUID.randomUUID(), to, "VEDAL — статус дежурства за " + date, body,
+                "duty-digest:" + date) == 1;
+    }
+
+    private static String yesNo(boolean value) {
+        return value ? "да" : "нет";
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
     public UUID queue(MailTemplate template, String to, MailTemplate.Context context, UUID leadId) {
         var mail = new OutboundMail();
         mail.setId(UUID.randomUUID());
