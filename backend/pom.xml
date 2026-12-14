@@ -53,12 +53,12 @@
 		     Spring Boot springdoc не входит. -->
 		<springdoc.version>3.2.1</springdoc.version>
 		<!-- Клиент объектного хранилища. В BOM Spring Boot не входит. -->
-		<awssdk.version>2.59.16</awssdk.version>
+		<awssdk.version>2.60.4</awssdk.version>
 		<!-- SMTP-сервер в процессе теста. Нужен, чтобы проверить отправку
 		     настоящим протоколом, а не подменённым портом MailSender:
 		     кодировка темы, обратный адрес и авторизация ломаются именно
 		     на протоколе. В BOM Spring Boot не входит. -->
-		<greenmail.version>2.1.16</greenmail.version>
+		<greenmail.version>2.1.17</greenmail.version>
 		<jacoco.version>0.8.16</jacoco.version>
 	</properties>
 
@@ -68,12 +68,12 @@
 			<dependency>
 				<groupId>at.yawk.lz4</groupId>
 				<artifactId>lz4-java</artifactId>
-				<version>1.11.4</version>
+				<version>1.15.0</version>
 			</dependency>
 			<dependency>
 				<groupId>org.xerial.snappy</groupId>
 				<artifactId>snappy-java</artifactId>
-				<version>1.1.10.9</version>
+				<version>1.1.10.12</version>
 			</dependency>
 			<dependency>
 				<groupId>com.github.luben</groupId>
