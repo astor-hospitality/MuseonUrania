@@ -23,7 +23,7 @@
 
 	<properties>
 		<java.version>25</java.version>
-		<spring-cloud.version>2026.0.0</spring-cloud.version>
+		<spring-cloud.version>2026.0.1</spring-cloud.version>
 		<!-- BouncyCastle приходит транзитивно (nimbus-jose-jwt через oauth2-resource-server);
 		     1.81.1 несёт CVE-2026-8763 (CRITICAL), закрыто начиная с 1.85. Три артефакта
 		     держатся одной версией — смешивать линии bcprov/bcpkix/bcutil нельзя. -->
